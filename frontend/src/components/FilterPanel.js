@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Filter, RotateCcw, Tag, GitBranch, Check } from 'lucide-react';
+import { Filter, RotateCcw, Tag, GitBranch, Check, Key } from 'lucide-react';
 import './FilterPanel.css';
 
-function FilterPanel({ labels, relationshipTypes, onFilter, onReset }) {
+function FilterPanel({ labels, relationshipTypes, propertyKeys, onFilter, onReset, onPropertyKeySelect }) {
   const [selectedLabels, setSelectedLabels] = useState([]);
   const [selectedRelTypes, setSelectedRelTypes] = useState([]);
+  const [selectedPropertyKey, setSelectedPropertyKey] = useState(null);
 
   const handleLabelChange = (label) => {
     setSelectedLabels(prev =>
@@ -32,7 +33,19 @@ function FilterPanel({ labels, relationshipTypes, onFilter, onReset }) {
   const handleReset = () => {
     setSelectedLabels([]);
     setSelectedRelTypes([]);
+    setSelectedPropertyKey(null);
     onReset();
+  };
+
+  const handlePropertyKeyClick = (key) => {
+    if (selectedPropertyKey === key) {
+      setSelectedPropertyKey(null);
+    } else {
+      setSelectedPropertyKey(key);
+      if (onPropertyKeySelect) {
+        onPropertyKeySelect(key);
+      }
+    }
   };
 
   const hasFilters = selectedLabels.length > 0 || selectedRelTypes.length > 0;
@@ -95,6 +108,28 @@ function FilterPanel({ labels, relationshipTypes, onFilter, onReset }) {
         </div>
       )}
 
+      {propertyKeys && propertyKeys.length > 0 && (
+        <div className="filter-group">
+          <div className="filter-group-header">
+            <Key size={12} />
+            <span>Property Keys</span>
+            <span className="filter-count">{propertyKeys.length}</span>
+          </div>
+          <div className="filter-chips">
+            {propertyKeys.map(key => (
+              <button
+                key={key}
+                className={`filter-chip property-key ${selectedPropertyKey === key ? 'selected' : ''}`}
+                onClick={() => handlePropertyKeyClick(key)}
+              >
+                {selectedPropertyKey === key && <Check size={12} />}
+                {key}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {(labels.length > 0 || relationshipTypes.length > 0) && (
         <div className="filter-actions">
           <button 
@@ -116,9 +151,9 @@ function FilterPanel({ labels, relationshipTypes, onFilter, onReset }) {
         </div>
       )}
 
-      {labels.length === 0 && relationshipTypes.length === 0 && (
+      {labels.length === 0 && relationshipTypes.length === 0 && (!propertyKeys || propertyKeys.length === 0) && (
         <div className="no-filters">
-          <p>No labels or relationship types available</p>
+          <p>No labels, relationship types, or property keys available</p>
         </div>
       )}
     </div>

@@ -59,6 +59,12 @@ class RelationshipDetailsRequest(BaseModel):
     relationship_id: int
 
 
+class PropertyKeyRequest(BaseModel):
+    connection_id: str
+    property_key: str
+    limit: int = 500
+
+
 def serialize_neo4j_value(value):
     """Serialize Neo4j values to JSON-compatible format"""
     if hasattr(value, '__iter__') and not isinstance(value, (str, dict)):
@@ -243,6 +249,63 @@ async def get_relationship_types(connection_id: str):
             result = session.run("CALL db.relationshipTypes()")
             types = [record["relationshipType"] for record in result]
             return {"relationship_types": types}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/graph/property-keys")
+async def get_property_keys(connection_id: str):
+    """Get all property keys"""
+    if connection_id not in connections:
+        raise HTTPException(status_code=404, detail="Connection not found")
+    
+    driver = connections[connection_id]
+    
+    try:
+        with driver.session() as session:
+            result = session.run("CALL db.propertyKeys()")
+            keys = [record["propertyKey"] for record in result]
+            return {"property_keys": keys}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/graph/nodes-by-property")
+async def get_nodes_by_property(request: PropertyKeyRequest):
+    """Get all nodes that have a specific property key, with their labels"""
+    if request.connection_id not in connections:
+        raise HTTPException(status_code=404, detail="Connection not found")
+    
+    driver = connections[request.connection_id]
+    
+    try:
+        with driver.session() as session:
+            # Get nodes that have this property key
+            query = """
+            MATCH (n)
+            WHERE n[$property_key] IS NOT NULL
+            RETURN n LIMIT $limit
+            """
+            result = session.run(query, property_key=request.property_key, limit=request.limit)
+            nodes = [node_to_dict(record["n"]) for record in result]
+            
+            # Get relationships between these nodes
+            relationships = []
+            if nodes:
+                node_ids = [n["internal_id"] for n in nodes]
+                rel_query = """
+                MATCH (a)-[r]->(b) 
+                WHERE id(a) IN $node_ids AND id(b) IN $node_ids
+                RETURN r
+                """
+                rel_result = session.run(rel_query, node_ids=node_ids)
+                relationships = [relationship_to_dict(record["r"]) for record in rel_result]
+            
+            return {
+                "nodes": nodes,
+                "relationships": relationships,
+                "property_key": request.property_key
+            }
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 

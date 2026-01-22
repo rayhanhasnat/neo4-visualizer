@@ -39,6 +39,20 @@ export const getRelationshipTypes = async (connectionId) => {
   return response.data;
 };
 
+export const getPropertyKeys = async (connectionId) => {
+  const response = await api.post(`/graph/property-keys?connection_id=${connectionId}`);
+  return response.data;
+};
+
+export const getNodesByProperty = async (connectionId, propertyKey, limit = 500) => {
+  const response = await api.post('/graph/nodes-by-property', {
+    connection_id: connectionId,
+    property_key: propertyKey,
+    limit,
+  });
+  return response.data;
+};
+
 export const search = async (connectionId, searchTerm, searchType = 'all') => {
   const response = await api.post('/search', {
     connection_id: connectionId,

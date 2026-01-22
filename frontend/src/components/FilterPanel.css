@@ -85,6 +85,18 @@
   color: #a78bfa;
 }
 
+.filter-chip.property-key:hover {
+  background: rgba(52, 211, 153, 0.1);
+  border-color: rgba(52, 211, 153, 0.2);
+  color: #34d399;
+}
+
+.filter-chip.property-key.selected {
+  background: rgba(52, 211, 153, 0.2);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #34d399;
+}
+
 .filter-actions {
   display: flex;
   gap: 0.5rem;

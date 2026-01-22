@@ -641,7 +641,7 @@ textarea::placeholder {
 }
 
 .empty-state svg {
-  margin-bottom: 1rem;
+  /* margin-bottom: 1rem; */
   opacity: 0.3;
   color: #60a5fa;
 }

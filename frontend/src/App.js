@@ -21,6 +21,7 @@ function App() {
   const [toast, setToast] = useState(null);
   const [labels, setLabels] = useState([]);
   const [relationshipTypes, setRelationshipTypes] = useState([]);
+  const [propertyKeys, setPropertyKeys] = useState([]);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [highlightedNodes, setHighlightedNodes] = useState(new Set());
@@ -39,10 +40,11 @@ function App() {
       const result = await api.connect(uri, username, password);
       setConnectionId(result.connection_id);
       
-      const [graphResult, labelsResult, typesResult] = await Promise.all([
+      const [graphResult, labelsResult, typesResult, propertyKeysResult] = await Promise.all([
         api.getAllGraph(result.connection_id),
         api.getLabels(result.connection_id),
         api.getRelationshipTypes(result.connection_id),
+        api.getPropertyKeys(result.connection_id),
       ]);
       
       setGraphData({
@@ -51,6 +53,7 @@ function App() {
       });
       setLabels(labelsResult.labels);
       setRelationshipTypes(typesResult.relationship_types);
+      setPropertyKeys(propertyKeysResult.property_keys);
       showToast('Connected successfully!', 'success');
     } catch (err) {
       showToast(err.response?.data?.detail || err.message, 'error');
@@ -72,6 +75,7 @@ function App() {
       setSelectedItem(null);
       setLabels([]);
       setRelationshipTypes([]);
+      setPropertyKeys([]);
     }
   };
 
@@ -188,6 +192,22 @@ function App() {
     }
   }, [connectionId]);
 
+  const handlePropertyKeySelect = async (propertyKey) => {
+    setLoading(true);
+    try {
+      const result = await api.getNodesByProperty(connectionId, propertyKey);
+      setGraphData({
+        nodes: result.nodes,
+        relationships: result.relationships,
+      });
+      setHighlightedNodes(new Set(result.nodes.map(n => n.id)));
+      showToast(`Found ${result.nodes.length} nodes with property "${propertyKey}"`, 'success');
+    } catch (err) {
+      showToast(err.response?.data?.detail || err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleZoomIn = () => graphRef.current?.zoomIn();
   const handleZoomOut = () => graphRef.current?.zoomOut();
@@ -259,8 +279,10 @@ function App() {
               <FilterPanel
                 labels={labels}
                 relationshipTypes={relationshipTypes}
+                propertyKeys={propertyKeys}
                 onFilter={handleFilter}
                 onReset={handleResetFilters}
+                onPropertyKeySelect={handlePropertyKeySelect}
               />
               <QueryEditor onExecute={handleQueryExecute} />
             </div>
