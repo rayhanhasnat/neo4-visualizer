@@ -253,6 +253,39 @@ async def get_relationship_types(connection_id: str):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@app.post("/graph/schema")
+async def get_schema(connection_id: str):
+    """Get relationship schema patterns showing (NodeLabel)-[REL_TYPE]->(NodeLabel)"""
+    if connection_id not in connections:
+        raise HTTPException(status_code=404, detail="Connection not found")
+    
+    driver = connections[connection_id]
+    
+    try:
+        with driver.session() as session:
+            # Query to get unique relationship patterns
+            query = """
+            MATCH (a)-[r]->(b)
+            WITH labels(a) AS startLabels, type(r) AS relType, labels(b) AS endLabels
+            UNWIND startLabels AS startLabel
+            UNWIND endLabels AS endLabel
+            RETURN DISTINCT startLabel, relType, endLabel
+            ORDER BY startLabel, relType, endLabel
+            """
+            result = session.run(query)
+            patterns = []
+            for record in result:
+                patterns.append({
+                    "start_label": record["startLabel"],
+                    "relationship_type": record["relType"],
+                    "end_label": record["endLabel"],
+                    "pattern": f"(:{record['startLabel']})-[:{record['relType']}]->(:{record['endLabel']})"
+                })
+            return {"schema_patterns": patterns}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @app.post("/graph/property-keys")
 async def get_property_keys(connection_id: str):
     """Get all property keys"""

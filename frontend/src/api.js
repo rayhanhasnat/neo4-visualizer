@@ -44,6 +44,11 @@ export const getPropertyKeys = async (connectionId) => {
   return response.data;
 };
 
+export const getSchema = async (connectionId) => {
+  const response = await api.post(`/graph/schema?connection_id=${connectionId}`);
+  return response.data;
+};
+
 export const getNodesByProperty = async (connectionId, propertyKey, limit = 500) => {
   const response = await api.post('/graph/nodes-by-property', {
     connection_id: connectionId,

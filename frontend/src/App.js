@@ -5,6 +5,7 @@ import DataViewer from './components/DataViewer';
 import QueryEditor from './components/QueryEditor';
 import SearchBar from './components/SearchBar';
 import FilterPanel from './components/FilterPanel';
+import SchemaViewer from './components/SchemaViewer';
 import DetailsPanel from './components/DetailsPanel';
 import Toolbar from './components/Toolbar';
 import StatsBar from './components/StatsBar';
@@ -22,6 +23,7 @@ function App() {
   const [labels, setLabels] = useState([]);
   const [relationshipTypes, setRelationshipTypes] = useState([]);
   const [propertyKeys, setPropertyKeys] = useState([]);
+  const [schemaPatterns, setSchemaPatterns] = useState([]);
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [highlightedNodes, setHighlightedNodes] = useState(new Set());
@@ -40,11 +42,12 @@ function App() {
       const result = await api.connect(uri, username, password);
       setConnectionId(result.connection_id);
       
-      const [graphResult, labelsResult, typesResult, propertyKeysResult] = await Promise.all([
+      const [graphResult, labelsResult, typesResult, propertyKeysResult, schemaResult] = await Promise.all([
         api.getAllGraph(result.connection_id),
         api.getLabels(result.connection_id),
         api.getRelationshipTypes(result.connection_id),
         api.getPropertyKeys(result.connection_id),
+        api.getSchema(result.connection_id),
       ]);
       
       setGraphData({
@@ -54,6 +57,7 @@ function App() {
       setLabels(labelsResult.labels);
       setRelationshipTypes(typesResult.relationship_types);
       setPropertyKeys(propertyKeysResult.property_keys);
+      setSchemaPatterns(schemaResult.schema_patterns);
       showToast('Connected successfully!', 'success');
     } catch (err) {
       showToast(err.response?.data?.detail || err.message, 'error');
@@ -76,6 +80,7 @@ function App() {
       setLabels([]);
       setRelationshipTypes([]);
       setPropertyKeys([]);
+      setSchemaPatterns([]);
     }
   };
 
@@ -209,6 +214,26 @@ function App() {
     }
   };
 
+  const handleSchemaPatternClick = async (pattern) => {
+    setLoading(true);
+    try {
+      const result = await api.filterGraph(connectionId, {
+        node_labels: [pattern.start_label, pattern.end_label],
+        relationship_types: [pattern.relationship_type],
+      });
+      setGraphData({
+        nodes: result.nodes,
+        relationships: result.relationships,
+      });
+      setHighlightedNodes(new Set(result.nodes.map(n => n.id)));
+      showToast(`Showing pattern: ${pattern.pattern}`, 'success');
+    } catch (err) {
+      showToast(err.response?.data?.detail || err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleZoomIn = () => graphRef.current?.zoomIn();
   const handleZoomOut = () => graphRef.current?.zoomOut();
   const handleZoomFit = () => graphRef.current?.zoomToFit();
@@ -283,6 +308,10 @@ function App() {
                 onFilter={handleFilter}
                 onReset={handleResetFilters}
                 onPropertyKeySelect={handlePropertyKeySelect}
+              />
+              <SchemaViewer
+                schemaPatterns={schemaPatterns}
+                onPatternClick={handleSchemaPatternClick}
               />
               <QueryEditor onExecute={handleQueryExecute} />
             </div>
