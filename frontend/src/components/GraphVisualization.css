@@ -1,0 +1,72 @@
+.graph-visualization {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.graph-legend {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  z-index: 10;
+  max-width: 300px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  background: rgba(26, 26, 46, 0.9);
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+}
+
+.legend-color {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-label {
+  color: #e4e4e7;
+}
+
+.graph-stats {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  gap: 1rem;
+  z-index: 10;
+}
+
+.graph-stats span {
+  padding: 0.375rem 0.75rem;
+  background: rgba(26, 26, 46, 0.9);
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  color: #a1a1aa;
+}
+
+.graph-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #71717a;
+  text-align: center;
+}
+
+.graph-empty p:first-child {
+  font-size: 1.125rem;
+  margin-bottom: 0.5rem;
+}
+
+.graph-empty p:last-child {
+  font-size: 0.875rem;
+}
