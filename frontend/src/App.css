@@ -386,6 +386,21 @@
   color: #60a5fa;
 }
 
+/* Schema Panel */
+.schema-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  overflow-y: auto;
+}
+
+.schema-panel .schema-viewer {
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+}
+
 /* Loading Overlay */
 .loading-overlay {
   position: absolute;

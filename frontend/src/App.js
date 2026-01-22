@@ -314,12 +314,6 @@ function App() {
                   onPropertyKeySelect={handlePropertyKeySelect}
                 />
               </CollapsibleSection>
-              <CollapsibleSection title="Schema Overview" icon={Network} defaultOpen={false} badge={schemaPatterns.length}>
-                <SchemaViewer
-                  schemaPatterns={schemaPatterns}
-                  onPatternClick={handleSchemaPatternClick}
-                />
-              </CollapsibleSection>
               <CollapsibleSection title="Query Editor" icon={Terminal} defaultOpen={false}>
                 <QueryEditor onExecute={handleQueryExecute} />
               </CollapsibleSection>
@@ -341,6 +335,13 @@ function App() {
             >
               <Network size={16} />
               Graph
+            </button>
+            <button
+              className={`view-toggle-btn ${viewMode === 'schema' ? 'active' : ''}`}
+              onClick={() => setViewMode('schema')}
+            >
+              <Network size={16} />
+              Schema
             </button>
             <button
               className={`view-toggle-btn ${viewMode === 'data' ? 'active' : ''}`}
@@ -368,6 +369,13 @@ function App() {
                 selectedItem={selectedItem}
               />
             </>
+          ) : viewMode === 'schema' ? (
+            <div className="schema-panel">
+              <SchemaViewer
+                schemaPatterns={schemaPatterns}
+                onPatternClick={handleSchemaPatternClick}
+              />
+            </div>
           ) : (
             <DataViewer
               nodes={graphData.nodes}

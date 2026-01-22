@@ -60,7 +60,6 @@ function SchemaViewer({ schemaPatterns, onPatternClick }) {
   return (
     <div className="schema-viewer">
       <div className="schema-search">
-        <Search size={14} className="schema-search-icon" />
         <input
           type="text"
           value={searchTerm}
