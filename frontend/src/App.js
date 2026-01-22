@@ -6,11 +6,12 @@ import QueryEditor from './components/QueryEditor';
 import SearchBar from './components/SearchBar';
 import FilterPanel from './components/FilterPanel';
 import SchemaViewer from './components/SchemaViewer';
+import CollapsibleSection from './components/CollapsibleSection';
 import DetailsPanel from './components/DetailsPanel';
 import Toolbar from './components/Toolbar';
 import StatsBar from './components/StatsBar';
 import Toast from './components/Toast';
-import { Database, LogOut, PanelLeftClose, PanelRightClose, PanelLeftOpen, PanelRightOpen, Loader2, Network, Code, RotateCcw } from 'lucide-react';
+import { Database, LogOut, PanelLeftClose, PanelRightClose, PanelLeftOpen, PanelRightOpen, Loader2, Network, Code, RotateCcw, Search, Filter, Terminal } from 'lucide-react';
 import * as api from './api';
 import './App.css';
 
@@ -300,20 +301,28 @@ function App() {
           </button>
           {leftPanelOpen && (
             <div className="panel-content">
-              <SearchBar onSearch={handleSearch} />
-              <FilterPanel
-                labels={labels}
-                relationshipTypes={relationshipTypes}
-                propertyKeys={propertyKeys}
-                onFilter={handleFilter}
-                onReset={handleResetFilters}
-                onPropertyKeySelect={handlePropertyKeySelect}
-              />
-              <SchemaViewer
-                schemaPatterns={schemaPatterns}
-                onPatternClick={handleSchemaPatternClick}
-              />
-              <QueryEditor onExecute={handleQueryExecute} />
+              <CollapsibleSection title="Search" icon={Search} defaultOpen={true}>
+                <SearchBar onSearch={handleSearch} />
+              </CollapsibleSection>
+              <CollapsibleSection title="Filters" icon={Filter} defaultOpen={true} badge={labels.length + relationshipTypes.length}>
+                <FilterPanel
+                  labels={labels}
+                  relationshipTypes={relationshipTypes}
+                  propertyKeys={propertyKeys}
+                  onFilter={handleFilter}
+                  onReset={handleResetFilters}
+                  onPropertyKeySelect={handlePropertyKeySelect}
+                />
+              </CollapsibleSection>
+              <CollapsibleSection title="Schema Overview" icon={Network} defaultOpen={false} badge={schemaPatterns.length}>
+                <SchemaViewer
+                  schemaPatterns={schemaPatterns}
+                  onPatternClick={handleSchemaPatternClick}
+                />
+              </CollapsibleSection>
+              <CollapsibleSection title="Query Editor" icon={Terminal} defaultOpen={false}>
+                <QueryEditor onExecute={handleQueryExecute} />
+              </CollapsibleSection>
             </div>
           )}
         </aside>

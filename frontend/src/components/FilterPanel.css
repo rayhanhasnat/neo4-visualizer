@@ -1,12 +1,5 @@
-.filter-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.875rem;
-}
-
-.filter-header h3 {
-  margin-bottom: 0;
+.active-filters-indicator {
+  margin-bottom: 0.75rem;
 }
 
 .active-filters-badge {

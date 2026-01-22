@@ -51,18 +51,14 @@ function FilterPanel({ labels, relationshipTypes, propertyKeys, onFilter, onRese
   const hasFilters = selectedLabels.length > 0 || selectedRelTypes.length > 0;
 
   return (
-    <div className="panel-section filter-panel">
-      <div className="filter-header">
-        <h3>
-          <Filter size={14} />
-          Filters
-        </h3>
-        {hasFilters && (
+    <div className="filter-panel">
+      {hasFilters && (
+        <div className="active-filters-indicator">
           <span className="active-filters-badge">
             {selectedLabels.length + selectedRelTypes.length} active
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       {labels.length > 0 && (
         <div className="filter-group">

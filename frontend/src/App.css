@@ -217,9 +217,10 @@
 .left-panel,
 .right-panel {
   position: relative;
+  display: flex;
+  flex-direction: column;
   background: rgba(10, 14, 20, 0.95);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
-  overflow: hidden;
   transition: width 0.3s ease, min-width 0.3s ease;
 }
 
@@ -249,7 +250,7 @@
 }
 
 .panel-content {
-  height: 100%;
+  flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 1rem;

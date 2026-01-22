@@ -8,13 +8,7 @@ function SchemaViewer({ schemaPatterns, onPatternClick }) {
 
   if (!schemaPatterns || schemaPatterns.length === 0) {
     return (
-      <div className="panel-section schema-viewer">
-        <div className="schema-header">
-          <h3>
-            <Network size={14} />
-            Schema Overview
-          </h3>
-        </div>
+      <div className="schema-viewer">
         <div className="no-schema">
           <p>No schema patterns available</p>
         </div>
@@ -64,15 +58,7 @@ function SchemaViewer({ schemaPatterns, onPatternClick }) {
   };
 
   return (
-    <div className="panel-section schema-viewer">
-      <div className="schema-header">
-        <h3>
-          <Network size={14} />
-          Schema Overview
-        </h3>
-        <span className="schema-count">{schemaPatterns.length} patterns</span>
-      </div>
-
+    <div className="schema-viewer">
       <div className="schema-search">
         <Search size={14} className="schema-search-icon" />
         <input
