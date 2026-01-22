@@ -30,12 +30,9 @@ class QueryRequest(BaseModel):
     query: str
 
 
-class PaginationRequest(BaseModel):
+class GraphRequest(BaseModel):
     connection_id: str
-    skip: int = 0
-    limit: int = 100
-    node_labels: Optional[List[str]] = None
-    relationship_types: Optional[List[str]] = None
+    limit: int = 500
 
 
 class SearchRequest(BaseModel):
@@ -49,8 +46,7 @@ class FilterRequest(BaseModel):
     node_labels: Optional[List[str]] = None
     relationship_types: Optional[List[str]] = None
     property_filters: Optional[Dict[str, Any]] = None
-    skip: int = 0
-    limit: int = 100
+    limit: int = 500
 
 
 class NodeDetailsRequest(BaseModel):
@@ -182,8 +178,8 @@ async def execute_query(request: QueryRequest):
 
 
 @app.post("/graph/all")
-async def get_all_graph(request: PaginationRequest):
-    """Get all nodes and relationships with pagination"""
+async def get_all_graph(request: GraphRequest):
+    """Get all nodes and relationships"""
     if request.connection_id not in connections:
         raise HTTPException(status_code=404, detail="Connection not found")
     
@@ -191,14 +187,10 @@ async def get_all_graph(request: PaginationRequest):
     
     try:
         with driver.session() as session:
-            # Get nodes with pagination
-            node_query = "MATCH (n) RETURN n SKIP $skip LIMIT $limit"
-            node_result = session.run(node_query, skip=request.skip, limit=request.limit)
+            # Get nodes
+            node_query = "MATCH (n) RETURN n LIMIT $limit"
+            node_result = session.run(node_query, limit=request.limit)
             nodes = [node_to_dict(record["n"]) for record in node_result]
-            
-            # Get total node count
-            count_result = session.run("MATCH (n) RETURN count(n) as count")
-            total_nodes = count_result.single()["count"]
             
             # Get relationships for the fetched nodes
             if nodes:
@@ -213,17 +205,9 @@ async def get_all_graph(request: PaginationRequest):
             else:
                 relationships = []
             
-            # Get total relationship count
-            rel_count_result = session.run("MATCH ()-[r]->() RETURN count(r) as count")
-            total_relationships = rel_count_result.single()["count"]
-            
             return {
                 "nodes": nodes,
-                "relationships": relationships,
-                "total_nodes": total_nodes,
-                "total_relationships": total_relationships,
-                "skip": request.skip,
-                "limit": request.limit
+                "relationships": relationships
             }
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -315,7 +299,7 @@ async def filter_graph(request: FilterRequest):
         with driver.session() as session:
             # Build node query with filters
             node_conditions = []
-            params = {"skip": request.skip, "limit": request.limit}
+            params = {"limit": request.limit}
             
             if request.node_labels:
                 label_conditions = " OR ".join([f"n:{label}" for label in request.node_labels])
@@ -328,7 +312,7 @@ async def filter_graph(request: FilterRequest):
                     params[param_name] = value
             
             where_clause = " AND ".join(node_conditions) if node_conditions else "true"
-            node_query = f"MATCH (n) WHERE {where_clause} RETURN n SKIP $skip LIMIT $limit"
+            node_query = f"MATCH (n) WHERE {where_clause} RETURN n LIMIT $limit"
             
             node_result = session.run(node_query, **params)
             nodes = [node_to_dict(record["n"]) for record in node_result]
@@ -451,4 +435,4 @@ async def health_check():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+    uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=True)

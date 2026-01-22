@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Filter, RotateCcw } from 'lucide-react';
+import { Filter, RotateCcw, Tag, GitBranch, Check } from 'lucide-react';
 import './FilterPanel.css';
 
 function FilterPanel({ labels, relationshipTypes, onFilter, onReset }) {
@@ -35,29 +35,39 @@ function FilterPanel({ labels, relationshipTypes, onFilter, onReset }) {
     onReset();
   };
 
+  const hasFilters = selectedLabels.length > 0 || selectedRelTypes.length > 0;
+
   return (
     <div className="panel-section filter-panel">
-      <h3>
-        <Filter size={16} />
-        Filters
-      </h3>
+      <div className="filter-header">
+        <h3>
+          <Filter size={14} />
+          Filters
+        </h3>
+        {hasFilters && (
+          <span className="active-filters-badge">
+            {selectedLabels.length + selectedRelTypes.length} active
+          </span>
+        )}
+      </div>
 
       {labels.length > 0 && (
         <div className="filter-group">
-          <label className="filter-group-label">Node Labels</label>
-          <div className="checkbox-group">
+          <div className="filter-group-header">
+            <Tag size={12} />
+            <span>Node Labels</span>
+            <span className="filter-count">{labels.length}</span>
+          </div>
+          <div className="filter-chips">
             {labels.map(label => (
-              <label
+              <button
                 key={label}
-                className={`checkbox-label ${selectedLabels.includes(label) ? 'checked' : ''}`}
+                className={`filter-chip ${selectedLabels.includes(label) ? 'selected' : ''}`}
+                onClick={() => handleLabelChange(label)}
               >
-                <input
-                  type="checkbox"
-                  checked={selectedLabels.includes(label)}
-                  onChange={() => handleLabelChange(label)}
-                />
+                {selectedLabels.includes(label) && <Check size={12} />}
                 {label}
-              </label>
+              </button>
             ))}
           </div>
         </div>
@@ -65,35 +75,52 @@ function FilterPanel({ labels, relationshipTypes, onFilter, onReset }) {
 
       {relationshipTypes.length > 0 && (
         <div className="filter-group">
-          <label className="filter-group-label">Relationship Types</label>
-          <div className="checkbox-group">
+          <div className="filter-group-header">
+            <GitBranch size={12} />
+            <span>Relationship Types</span>
+            <span className="filter-count">{relationshipTypes.length}</span>
+          </div>
+          <div className="filter-chips">
             {relationshipTypes.map(type => (
-              <label
+              <button
                 key={type}
-                className={`checkbox-label ${selectedRelTypes.includes(type) ? 'checked' : ''}`}
+                className={`filter-chip relationship ${selectedRelTypes.includes(type) ? 'selected' : ''}`}
+                onClick={() => handleRelTypeChange(type)}
               >
-                <input
-                  type="checkbox"
-                  checked={selectedRelTypes.includes(type)}
-                  onChange={() => handleRelTypeChange(type)}
-                />
+                {selectedRelTypes.includes(type) && <Check size={12} />}
                 {type}
-              </label>
+              </button>
             ))}
           </div>
         </div>
       )}
 
-      <div className="filter-actions">
-        <button className="btn btn-primary btn-sm" onClick={handleApplyFilter}>
-          <Filter size={14} />
-          Apply Filters
-        </button>
-        <button className="btn btn-secondary btn-sm" onClick={handleReset}>
-          <RotateCcw size={14} />
-          Reset
-        </button>
-      </div>
+      {(labels.length > 0 || relationshipTypes.length > 0) && (
+        <div className="filter-actions">
+          <button 
+            className="btn btn-primary btn-sm" 
+            onClick={handleApplyFilter}
+            disabled={!hasFilters}
+          >
+            <Filter size={14} />
+            Apply
+          </button>
+          <button 
+            className="btn btn-secondary btn-sm" 
+            onClick={handleReset}
+            disabled={!hasFilters}
+          >
+            <RotateCcw size={14} />
+            Reset
+          </button>
+        </div>
+      )}
+
+      {labels.length === 0 && relationshipTypes.length === 0 && (
+        <div className="no-filters">
+          <p>No labels or relationship types available</p>
+        </div>
+      )}
     </div>
   );
 }

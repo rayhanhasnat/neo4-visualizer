@@ -1,0 +1,65 @@
+.stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  cursor: default;
+  transition: all 0.2s;
+}
+
+.stat-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stat-icon {
+  opacity: 0.8;
+}
+
+.stat-icon.nodes {
+  color: #60a5fa;
+}
+
+.stat-icon.relationships {
+  color: #a78bfa;
+}
+
+.stat-icon.labels {
+  color: #34d399;
+}
+
+.stat-icon.types {
+  color: #fbbf24;
+}
+
+.stat-value {
+  font-weight: 600;
+  color: #e4e4e7;
+}
+
+.stat-label {
+  color: #71717a;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 1200px) {
+  .stats-bar {
+    gap: 0.75rem;
+  }
+  
+  .stat-item {
+    padding: 0.375rem 0.5rem;
+  }
+  
+  .stat-label {
+    display: none;
+  }
+}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, X, Circle, ArrowRightLeft, Layers } from 'lucide-react';
 import './SearchBar.css';
 
 function SearchBar({ onSearch }) {
@@ -13,10 +13,14 @@ function SearchBar({ onSearch }) {
     }
   };
 
+  const clearSearch = () => {
+    setSearchTerm('');
+  };
+
   return (
     <div className="panel-section search-bar">
       <h3>
-        <Search size={16} />
+        <Search size={14} />
         Search
       </h3>
       <form onSubmit={handleSearch}>
@@ -25,43 +29,42 @@ function SearchBar({ onSearch }) {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search nodes and relationships..."
+            placeholder="Search by property value..."
           />
+          {searchTerm && (
+            <button type="button" className="clear-btn" onClick={clearSearch}>
+              <X size={14} />
+            </button>
+          )}
           <button type="submit" className="search-btn" disabled={!searchTerm.trim()}>
-            <Search size={16} />
+            Search
           </button>
         </div>
         <div className="search-type-selector">
-          <label className={`radio-label ${searchType === 'all' ? 'active' : ''}`}>
-            <input
-              type="radio"
-              name="searchType"
-              value="all"
-              checked={searchType === 'all'}
-              onChange={(e) => setSearchType(e.target.value)}
-            />
+          <button
+            type="button"
+            className={`type-btn ${searchType === 'all' ? 'active' : ''}`}
+            onClick={() => setSearchType('all')}
+          >
+            <Layers size={14} />
             All
-          </label>
-          <label className={`radio-label ${searchType === 'nodes' ? 'active' : ''}`}>
-            <input
-              type="radio"
-              name="searchType"
-              value="nodes"
-              checked={searchType === 'nodes'}
-              onChange={(e) => setSearchType(e.target.value)}
-            />
+          </button>
+          <button
+            type="button"
+            className={`type-btn ${searchType === 'nodes' ? 'active' : ''}`}
+            onClick={() => setSearchType('nodes')}
+          >
+            <Circle size={14} />
             Nodes
-          </label>
-          <label className={`radio-label ${searchType === 'relationships' ? 'active' : ''}`}>
-            <input
-              type="radio"
-              name="searchType"
-              value="relationships"
-              checked={searchType === 'relationships'}
-              onChange={(e) => setSearchType(e.target.value)}
-            />
-            Relationships
-          </label>
+          </button>
+          <button
+            type="button"
+            className={`type-btn ${searchType === 'relationships' ? 'active' : ''}`}
+            onClick={() => setSearchType('relationships')}
+          >
+            <ArrowRightLeft size={14} />
+            Rels
+          </button>
         </div>
       </form>
     </div>

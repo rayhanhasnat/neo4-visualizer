@@ -24,8 +24,8 @@ export const executeQuery = async (connectionId, query) => {
   return response.data;
 };
 
-export const getAllGraph = async (connectionId, skip = 0, limit = 100) => {
-  const response = await api.post('/graph/all', { connection_id: connectionId, skip, limit });
+export const getAllGraph = async (connectionId, limit = 500) => {
+  const response = await api.post('/graph/all', { connection_id: connectionId, limit });
   return response.data;
 };
 

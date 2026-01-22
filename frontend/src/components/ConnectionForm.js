@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Database, User, Lock, Link } from 'lucide-react';
+import { Database, User, Lock, Link, Loader2, ArrowRight } from 'lucide-react';
 import './ConnectionForm.css';
 
-function ConnectionForm({ onConnect, loading, error }) {
+function ConnectionForm({ onConnect, loading }) {
   const [uri, setUri] = useState('bolt://localhost:7687');
   const [username, setUsername] = useState('neo4j');
   const [password, setPassword] = useState('');
+  const [focused, setFocused] = useState(null);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -14,54 +15,83 @@ function ConnectionForm({ onConnect, loading, error }) {
 
   return (
     <form className="connection-form" onSubmit={handleSubmit}>
-      <div className="form-group">
+      <div className="form-header">
+        <h2>Connect to Database</h2>
+        <p>Enter your Neo4j connection details</p>
+      </div>
+
+      <div className={`form-group ${focused === 'uri' ? 'focused' : ''}`}>
         <label>
-          <Link size={16} />
+          <Link size={14} />
           Connection URI
         </label>
-        <input
-          type="text"
-          value={uri}
-          onChange={(e) => setUri(e.target.value)}
-          placeholder="bolt://localhost:7687"
-          required
-        />
+        <div className="input-wrapper">
+          <input
+            type="text"
+            value={uri}
+            onChange={(e) => setUri(e.target.value)}
+            onFocus={() => setFocused('uri')}
+            onBlur={() => setFocused(null)}
+            placeholder="bolt://localhost:7687"
+            required
+          />
+        </div>
+        <span className="input-hint">e.g., bolt://localhost:7687 or neo4j+s://xxx.databases.neo4j.io</span>
       </div>
 
-      <div className="form-group">
+      <div className={`form-group ${focused === 'username' ? 'focused' : ''}`}>
         <label>
-          <User size={16} />
+          <User size={14} />
           Username
         </label>
-        <input
-          type="text"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          placeholder="neo4j"
-          required
-        />
+        <div className="input-wrapper">
+          <input
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            onFocus={() => setFocused('username')}
+            onBlur={() => setFocused(null)}
+            placeholder="neo4j"
+            required
+          />
+        </div>
       </div>
 
-      <div className="form-group">
+      <div className={`form-group ${focused === 'password' ? 'focused' : ''}`}>
         <label>
-          <Lock size={16} />
+          <Lock size={14} />
           Password
         </label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Enter your password"
-          required
-        />
+        <div className="input-wrapper">
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onFocus={() => setFocused('password')}
+            onBlur={() => setFocused(null)}
+            placeholder="Enter your password"
+            required
+          />
+        </div>
       </div>
 
-      {error && <div className="form-error">{error}</div>}
-
-      <button type="submit" className="btn btn-primary" disabled={loading}>
-        <Database size={18} />
-        {loading ? 'Connecting...' : 'Connect to Database'}
+      <button type="submit" className="btn btn-primary connect-btn" disabled={loading}>
+        {loading ? (
+          <>
+            <Loader2 size={18} className="spinner" />
+            Connecting...
+          </>
+        ) : (
+          <>
+            Connect
+            <ArrowRight size={18} />
+          </>
+        )}
       </button>
+
+      <div className="form-footer">
+        <span>Secure connection</span>
+      </div>
     </form>
   );
 }
