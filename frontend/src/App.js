@@ -11,7 +11,7 @@ import DetailsPanel from './components/DetailsPanel';
 import Toolbar from './components/Toolbar';
 import StatsBar from './components/StatsBar';
 import Toast from './components/Toast';
-import { Database, LogOut, PanelLeftClose, PanelRightClose, PanelLeftOpen, PanelRightOpen, Loader2, Network, Code, RotateCcw, Search, Filter, Terminal } from 'lucide-react';
+import { Database, LogOut, PanelLeftClose, PanelRightClose, PanelLeftOpen, PanelRightOpen, Loader2, Network, Code, RotateCcw, Search, Filter, Terminal, ArrowLeft } from 'lucide-react';
 import * as api from './api';
 import './App.css';
 
@@ -43,6 +43,7 @@ function App() {
   const [highlightedNodes, setHighlightedNodes] = useState(new Set());
   const [viewMode, setViewMode] = useState('graph'); // 'graph' or 'data'
   const [queryResult, setQueryResult] = useState(null);
+  const [graphHistory, setGraphHistory] = useState([]); // Stack of previous graph states for "go back" feature
   const graphRef = useRef();
 
   const showToast = (message, type = 'info') => {
@@ -67,10 +68,12 @@ function App() {
         api.getSchema(result.connection_id),
       ]);
       
-      setGraphData({
+      const initialGraphData = {
         nodes: graphResult.nodes,
         relationships: graphResult.relationships,
-      });
+      };
+      setGraphData(initialGraphData);
+      setGraphHistory([]);
       setLabels(labelsResult.labels);
       setRelationshipTypes(typesResult.relationship_types);
       setPropertyKeys(propertyKeysResult.property_keys);
@@ -207,10 +210,12 @@ function App() {
     setLoading(true);
     try {
       const result = await api.getAllGraph(connectionId);
-      setGraphData({
+      const resetData = {
         nodes: result.nodes,
         relationships: result.relationships,
-      });
+      };
+      setGraphData(resetData);
+      setGraphHistory([]);
       setSelectedItem(null);
       setHighlightedNodes(new Set());
       setViewMode('graph');
@@ -220,6 +225,17 @@ function App() {
       showToast(err.response?.data?.detail || err.message, 'error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoBack = () => {
+    if (graphHistory.length > 0) {
+      const newHistory = [...graphHistory];
+      const previousState = newHistory.pop();
+      setGraphHistory(newHistory);
+      setGraphData(previousState);
+      setSelectedItem(null);
+      setHighlightedNodes(new Set());
     }
   };
 
@@ -245,15 +261,19 @@ function App() {
       nodesMap.set(clickedNode.id, clickedNode);
       relatedNodes.forEach(n => nodesMap.set(n.id, n));
       
-      setGraphData({
+      const newGraphData = {
         nodes: Array.from(nodesMap.values()),
         relationships: relatedRelationships,
-      });
+      };
+      
+      // Push current state to history before changing
+      setGraphHistory(prev => [...prev, graphData]);
+      setGraphData(newGraphData);
       setHighlightedNodes(new Set([clickedNode.id]));
     } catch (err) {
       showToast(err.response?.data?.detail || err.message, 'error');
     }
-  }, [connectionId]);
+  }, [connectionId, graphData]);
 
   const handleRelationshipClick = useCallback(async (relationship) => {
     try {
@@ -421,6 +441,12 @@ function App() {
           </div>
           {viewMode === 'graph' ? (
             <>
+              {graphHistory.length > 0 && (
+                <button className="go-back-btn" onClick={handleGoBack}>
+                  <ArrowLeft size={16} />
+                  Go Back
+                </button>
+              )}
               <Toolbar
                 onZoomIn={handleZoomIn}
                 onZoomOut={handleZoomOut}
