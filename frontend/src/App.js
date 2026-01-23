@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import ConnectionForm from './components/ConnectionForm';
 import GraphVisualization from './components/GraphVisualization';
 import DataViewer from './components/DataViewer';
@@ -16,7 +16,20 @@ import * as api from './api';
 import './App.css';
 
 function App() {
+  // Check if we have saved credentials to determine initial state
+  const hasSavedConnection = () => {
+    try {
+      const saved = localStorage.getItem('neo4j_connection');
+      if (saved) {
+        const { uri, username, password } = JSON.parse(saved);
+        return !!(uri && username && password);
+      }
+    } catch (e) {}
+    return false;
+  };
+
   const [connectionId, setConnectionId] = useState(null);
+  const [isReconnecting, setIsReconnecting] = useState(hasSavedConnection());
   const [graphData, setGraphData] = useState({ nodes: [], relationships: [] });
   const [selectedItem, setSelectedItem] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -43,6 +56,9 @@ function App() {
       const result = await api.connect(uri, username, password);
       setConnectionId(result.connection_id);
       
+      // Save connection details to localStorage
+      localStorage.setItem('neo4j_connection', JSON.stringify({ uri, username, password }));
+      
       const [graphResult, labelsResult, typesResult, propertyKeysResult, schemaResult] = await Promise.all([
         api.getAllGraph(result.connection_id),
         api.getLabels(result.connection_id),
@@ -68,6 +84,31 @@ function App() {
     }
   };
 
+  // Auto-reconnect on page load if saved credentials exist
+  useEffect(() => {
+    const savedConnection = localStorage.getItem('neo4j_connection');
+    if (savedConnection && !connectionId) {
+      try {
+        const { uri, username, password } = JSON.parse(savedConnection);
+        if (uri && username && password) {
+          handleConnect(uri, username, password).catch(() => {
+            // If auto-reconnect fails, clear saved credentials and show login
+            localStorage.removeItem('neo4j_connection');
+            setIsReconnecting(false);
+          });
+        } else {
+          setIsReconnecting(false);
+        }
+      } catch (err) {
+        console.error('Failed to auto-reconnect:', err);
+        localStorage.removeItem('neo4j_connection');
+        setIsReconnecting(false);
+      }
+    } else if (!savedConnection) {
+      setIsReconnecting(false);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleDisconnect = async () => {
     if (connectionId) {
       try {
@@ -82,6 +123,10 @@ function App() {
       setRelationshipTypes([]);
       setPropertyKeys([]);
       setSchemaPatterns([]);
+      setIsReconnecting(false);
+      
+      // Remove connection details from localStorage
+      localStorage.removeItem('neo4j_connection');
     }
   };
 
@@ -240,7 +285,8 @@ function App() {
   const handleZoomFit = () => graphRef.current?.zoomToFit();
   const handleCenterGraph = () => graphRef.current?.centerAt(0, 0, 1000);
 
-  if (!connectionId) {
+  // Show login page only if not connected AND not reconnecting
+  if (!connectionId && !isReconnecting) {
     return (
       <div className="app-container">
         <div className="login-page">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Database, User, Lock, Link, Loader2, ArrowRight } from 'lucide-react';
 import './ConnectionForm.css';
 
@@ -7,6 +7,20 @@ function ConnectionForm({ onConnect, loading }) {
   const [username, setUsername] = useState('neo4j');
   const [password, setPassword] = useState('');
   const [focused, setFocused] = useState(null);
+
+  useEffect(() => {
+    const savedConnection = localStorage.getItem('neo4j_connection');
+    if (savedConnection) {
+      try {
+        const { uri: savedUri, username: savedUsername, password: savedPassword } = JSON.parse(savedConnection);
+        if (savedUri) setUri(savedUri);
+        if (savedUsername) setUsername(savedUsername);
+        if (savedPassword) setPassword(savedPassword);
+      } catch (err) {
+        console.error('Failed to parse saved connection:', err);
+      }
+    }
+  }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
