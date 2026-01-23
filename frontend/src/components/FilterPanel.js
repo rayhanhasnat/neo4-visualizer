@@ -1,11 +1,23 @@
 import React, { useState } from 'react';
-import { Filter, RotateCcw, Tag, GitBranch, Check, Key } from 'lucide-react';
+import { Filter, RotateCcw, Tag, GitBranch, Check, Key, ChevronDown } from 'lucide-react';
 import './FilterPanel.css';
 
 function FilterPanel({ labels, relationshipTypes, propertyKeys, onFilter, onReset, onPropertyKeySelect }) {
   const [selectedLabels, setSelectedLabels] = useState([]);
   const [selectedRelTypes, setSelectedRelTypes] = useState([]);
   const [selectedPropertyKey, setSelectedPropertyKey] = useState(null);
+  const [expandedSections, setExpandedSections] = useState({
+    labels: true,
+    relationships: true,
+    propertyKeys: true,
+  });
+
+  const toggleSection = (section) => {
+    setExpandedSections(prev => ({
+      ...prev,
+      [section]: !prev[section],
+    }));
+  };
 
   const handleLabelChange = (label) => {
     setSelectedLabels(prev =>
@@ -61,68 +73,77 @@ function FilterPanel({ labels, relationshipTypes, propertyKeys, onFilter, onRese
       )}
 
       {labels.length > 0 && (
-        <div className="filter-group">
-          <div className="filter-group-header">
+        <div className={`filter-group ${expandedSections.labels ? 'expanded' : 'collapsed'}`}>
+          <button className="filter-group-header" onClick={() => toggleSection('labels')}>
             <Tag size={12} />
             <span>Node Labels</span>
             <span className="filter-count">{labels.length}</span>
-          </div>
-          <div className="filter-chips">
-            {labels.map(label => (
-              <button
-                key={label}
-                className={`filter-chip ${selectedLabels.includes(label) ? 'selected' : ''}`}
-                onClick={() => handleLabelChange(label)}
-              >
-                {selectedLabels.includes(label) && <Check size={12} />}
-                {label}
-              </button>
-            ))}
-          </div>
+            <ChevronDown size={14} className="filter-chevron" />
+          </button>
+          {expandedSections.labels && (
+            <div className="filter-chips">
+              {labels.map(label => (
+                <button
+                  key={label}
+                  className={`filter-chip ${selectedLabels.includes(label) ? 'selected' : ''}`}
+                  onClick={() => handleLabelChange(label)}
+                >
+                  {selectedLabels.includes(label) && <Check size={12} />}
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {relationshipTypes.length > 0 && (
-        <div className="filter-group">
-          <div className="filter-group-header">
+        <div className={`filter-group ${expandedSections.relationships ? 'expanded' : 'collapsed'}`}>
+          <button className="filter-group-header" onClick={() => toggleSection('relationships')}>
             <GitBranch size={12} />
             <span>Relationship Types</span>
             <span className="filter-count">{relationshipTypes.length}</span>
-          </div>
-          <div className="filter-chips">
-            {relationshipTypes.map(type => (
-              <button
-                key={type}
-                className={`filter-chip relationship ${selectedRelTypes.includes(type) ? 'selected' : ''}`}
-                onClick={() => handleRelTypeChange(type)}
-              >
-                {selectedRelTypes.includes(type) && <Check size={12} />}
-                {type}
-              </button>
-            ))}
-          </div>
+            <ChevronDown size={14} className="filter-chevron" />
+          </button>
+          {expandedSections.relationships && (
+            <div className="filter-chips">
+              {relationshipTypes.map(type => (
+                <button
+                  key={type}
+                  className={`filter-chip relationship ${selectedRelTypes.includes(type) ? 'selected' : ''}`}
+                  onClick={() => handleRelTypeChange(type)}
+                >
+                  {selectedRelTypes.includes(type) && <Check size={12} />}
+                  {type}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {propertyKeys && propertyKeys.length > 0 && (
-        <div className="filter-group">
-          <div className="filter-group-header">
+        <div className={`filter-group ${expandedSections.propertyKeys ? 'expanded' : 'collapsed'}`}>
+          <button className="filter-group-header" onClick={() => toggleSection('propertyKeys')}>
             <Key size={12} />
             <span>Property Keys</span>
             <span className="filter-count">{propertyKeys.length}</span>
-          </div>
-          <div className="filter-chips">
-            {propertyKeys.map(key => (
-              <button
-                key={key}
-                className={`filter-chip property-key ${selectedPropertyKey === key ? 'selected' : ''}`}
-                onClick={() => handlePropertyKeyClick(key)}
-              >
-                {selectedPropertyKey === key && <Check size={12} />}
-                {key}
-              </button>
-            ))}
-          </div>
+            <ChevronDown size={14} className="filter-chevron" />
+          </button>
+          {expandedSections.propertyKeys && (
+            <div className="filter-chips">
+              {propertyKeys.map(key => (
+                <button
+                  key={key}
+                  className={`filter-chip property-key ${selectedPropertyKey === key ? 'selected' : ''}`}
+                  onClick={() => handlePropertyKeyClick(key)}
+                >
+                  {selectedPropertyKey === key && <Check size={12} />}
+                  {key}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
