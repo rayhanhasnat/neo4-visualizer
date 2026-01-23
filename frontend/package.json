@@ -3,13 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-scripts": "5.0.1",
-    "react-force-graph-2d": "^1.25.0",
+    "@monaco-editor/react": "^4.6.0",
     "axios": "^1.6.5",
+    "cytoscape": "^3.33.1",
+    "cytoscape-cola": "^2.5.1",
+    "cytoscape-fcose": "^2.2.0",
     "lucide-react": "^0.312.0",
-    "@monaco-editor/react": "^4.6.0"
+    "react": "^18.2.0",
+    "react-cytoscapejs": "^2.0.0",
+    "react-dom": "^18.2.0",
+    "react-force-graph-2d": "^1.25.0",
+    "react-scripts": "5.0.1",
+    "vis-data": "^8.0.3",
+    "vis-network": "^10.0.2"
   },
   "scripts": {
     "start": "react-scripts start",

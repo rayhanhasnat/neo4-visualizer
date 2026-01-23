@@ -107,7 +107,7 @@ function App() {
     } else if (!savedConnection) {
       setIsReconnecting(false);
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleDisconnect = async () => {
     if (connectionId) {

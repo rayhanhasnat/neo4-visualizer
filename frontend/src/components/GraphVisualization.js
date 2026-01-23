@@ -1,5 +1,6 @@
-import React, { useRef, useCallback, useMemo, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
-import ForceGraph2D from 'react-force-graph-2d';
+import React, { useRef, useMemo, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
+import { Network } from 'vis-network';
+import { DataSet } from 'vis-data';
 import { Database } from 'lucide-react';
 import './GraphVisualization.css';
 
@@ -9,46 +10,35 @@ const LABEL_COLORS = [
 ];
 
 const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRelationshipClick, highlightedNodes = new Set(), selectedItem }, ref) => {
-  const graphRef = useRef();
   const containerRef = useRef();
-  const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
-  const [hoveredNode, setHoveredNode] = useState(null);
-  const [hoveredLink, setHoveredLink] = useState(null);
+  const networkRef = useRef(null);
+  const nodesDataSetRef = useRef(null);
+  const edgesDataSetRef = useRef(null);
 
   useImperativeHandle(ref, () => ({
-    zoomIn: () => graphRef.current?.zoom(graphRef.current.zoom() * 1.3, 300),
-    zoomOut: () => graphRef.current?.zoom(graphRef.current.zoom() / 1.3, 300),
-    zoomToFit: () => graphRef.current?.zoomToFit(400, 50),
-    centerAt: (x, y, ms) => graphRef.current?.centerAt(x, y, ms),
-  }));
-
-  useEffect(() => {
-    const updateDimensions = () => {
-      if (containerRef.current) {
-        setDimensions({
-          width: containerRef.current.offsetWidth,
-          height: containerRef.current.offsetHeight - 50
-        });
+    zoomIn: () => {
+      if (networkRef.current) {
+        const scale = networkRef.current.getScale();
+        networkRef.current.moveTo({ scale: scale * 1.3 });
       }
-    };
-
-    updateDimensions();
-    window.addEventListener('resize', updateDimensions);
-    
-    // Use ResizeObserver to detect container size changes (e.g., panel collapse)
-    const resizeObserver = new ResizeObserver(() => {
-      updateDimensions();
-    });
-    
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current);
-    }
-    
-    return () => {
-      window.removeEventListener('resize', updateDimensions);
-      resizeObserver.disconnect();
-    };
-  }, []);
+    },
+    zoomOut: () => {
+      if (networkRef.current) {
+        const scale = networkRef.current.getScale();
+        networkRef.current.moveTo({ scale: scale / 1.3 });
+      }
+    },
+    zoomToFit: () => {
+      if (networkRef.current) {
+        networkRef.current.fit({ animation: true });
+      }
+    },
+    centerAt: () => {
+      if (networkRef.current) {
+        networkRef.current.fit({ animation: true });
+      }
+    },
+  }));
 
   const labelColorMap = useMemo(() => {
     const map = {};
@@ -62,254 +52,228 @@ const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRe
   const graphData = useMemo(() => {
     const nodeMap = new Map(nodes.map(n => [n.id, n]));
     
-    const graphNodes = nodes.map(node => ({
-      ...node,
-      nodeId: node.id,
-      color: labelColorMap[node.labels[0]] || '#60a5fa',
-      label: node.labels[0] || 'Node',
-      displayName: node.properties.name || node.properties.title || node.properties.id || node.labels[0] || 'Node'
+    const visNodes = nodes.map(node => ({
+      id: node.id,
+      label: node.properties.name || node.properties.title || node.properties.id || node.labels[0] || 'Node',
+      title: `${node.labels.join(', ')}\n${Object.entries(node.properties).map(([k, v]) => `${k}: ${v}`).join('\n')}`,
+      color: {
+        background: labelColorMap[node.labels[0]] || '#60a5fa',
+        border: 'rgba(255, 255, 255, 0.3)',
+        highlight: {
+          background: labelColorMap[node.labels[0]] || '#60a5fa',
+          border: '#60a5fa',
+        },
+        hover: {
+          background: labelColorMap[node.labels[0]] || '#60a5fa',
+          border: '#ffffff',
+        },
+      },
+      font: {
+        color: '#e5e7eb',
+        size: 12,
+        face: 'Inter, sans-serif',
+      },
+      borderWidth: 2,
+      borderWidthSelected: 3,
+      originalData: node,
     }));
 
-    const graphLinks = relationships
+    const visEdges = relationships
       .filter(rel => nodeMap.has(rel.start_node_id) && nodeMap.has(rel.end_node_id))
       .map(rel => ({
-        ...rel,
-        source: rel.start_node_id,
-        target: rel.end_node_id,
-        relType: rel.type
+        id: rel.id,
+        from: rel.start_node_id,
+        to: rel.end_node_id,
+        label: rel.type,
+        title: `${rel.type}\n${Object.entries(rel.properties || {}).map(([k, v]) => `${k}: ${v}`).join('\n')}`,
+        arrows: {
+          to: {
+            enabled: true,
+            scaleFactor: 0.8,
+          },
+        },
+        color: {
+          color: 'rgba(167, 139, 250, 0.6)',
+          highlight: '#60a5fa',
+          hover: '#c4b5fd',
+        },
+        font: {
+          color: '#a78bfa',
+          size: 10,
+          face: 'Inter, sans-serif',
+          background: 'rgba(13, 17, 23, 0.95)',
+          strokeWidth: 0,
+        },
+        smooth: {
+          type: 'curvedCW',
+          roundness: 0.2,
+        },
+        width: 2,
+        selectionWidth: 3,
+        hoverWidth: 3,
+        originalData: rel,
       }));
 
-    return { nodes: graphNodes, links: graphLinks };
+    return { nodes: visNodes, edges: visEdges };
   }, [nodes, relationships, labelColorMap]);
 
-  const handleNodeClick = useCallback((node) => {
-    if (onNodeClick) {
-      onNodeClick(node);
-    }
-  }, [onNodeClick]);
-
-  const handleLinkClick = useCallback((link) => {
-    if (onRelationshipClick) {
-      onRelationshipClick(link);
-    }
-  }, [onRelationshipClick]);
-
-  const isNodeSelected = useCallback((node) => {
-    if (!selectedItem) return false;
-    if (selectedItem.type === 'node') {
-      return selectedItem.data.node.id === node.id;
-    }
-    if (selectedItem.type === 'relationship') {
-      return selectedItem.data.start_node.id === node.id || selectedItem.data.end_node.id === node.id;
-    }
-    return false;
-  }, [selectedItem]);
-
-  const nodeCanvasObject = useCallback((node, ctx, globalScale) => {
-    // Skip rendering if coordinates are not yet defined
-    if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) return;
-    
-    const label = node.displayName;
-    const fontSize = Math.max(12 / globalScale, 4);
-    ctx.font = `600 ${fontSize}px Inter, sans-serif`;
-    
-    const isHovered = hoveredNode === node;
-    const isHighlighted = highlightedNodes.has(node.id);
-    const isSelected = isNodeSelected(node);
-    const baseRadius = 10;
-    const nodeRadius = isHovered || isSelected ? baseRadius * 1.3 : baseRadius;
-    
-    // Draw glow for highlighted/selected nodes
-    if (isHighlighted || isSelected || isHovered) {
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, nodeRadius + 6, 0, 2 * Math.PI);
-      const gradient = ctx.createRadialGradient(node.x, node.y, nodeRadius, node.x, node.y, nodeRadius + 8);
-      gradient.addColorStop(0, isSelected ? 'rgba(96, 165, 250, 0.4)' : 'rgba(255, 255, 255, 0.2)');
-      gradient.addColorStop(1, 'transparent');
-      ctx.fillStyle = gradient;
-      ctx.fill();
-    }
-    
-    // Draw node circle with gradient
-    ctx.beginPath();
-    ctx.arc(node.x, node.y, nodeRadius, 0, 2 * Math.PI);
-    const nodeGradient = ctx.createRadialGradient(
-      node.x - nodeRadius * 0.3, node.y - nodeRadius * 0.3, 0,
-      node.x, node.y, nodeRadius
-    );
-    nodeGradient.addColorStop(0, lightenColor(node.color, 30));
-    nodeGradient.addColorStop(1, node.color);
-    ctx.fillStyle = nodeGradient;
-    ctx.fill();
-    
-    // Draw border
-    ctx.strokeStyle = isSelected ? '#60a5fa' : isHovered ? '#ffffff' : 'rgba(255, 255, 255, 0.4)';
-    ctx.lineWidth = (isSelected || isHovered ? 2.5 : 1.5) / globalScale;
-    ctx.stroke();
-    
-    // Draw label with background
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    
-    const maxWidth = 100 / globalScale;
-    let displayLabel = label;
-    const textWidth = ctx.measureText(label).width;
-    if (textWidth > maxWidth) {
-      displayLabel = label.substring(0, 12) + '...';
-    }
-    
-    const labelY = node.y + nodeRadius + 4;
-    const padding = 3 / globalScale;
-    const labelWidth = ctx.measureText(displayLabel).width;
-    
-    // Label background
-    ctx.fillStyle = 'rgba(13, 17, 23, 0.85)';
-    ctx.beginPath();
-    ctx.roundRect(
-      node.x - labelWidth / 2 - padding,
-      labelY - padding,
-      labelWidth + padding * 2,
-      fontSize + padding * 2,
-      3 / globalScale
-    );
-    ctx.fill();
-    
-    // Label text
-    ctx.fillStyle = isHovered || isSelected ? '#ffffff' : '#e4e4e7';
-    ctx.fillText(displayLabel, node.x, labelY);
-  }, [hoveredNode, highlightedNodes, isNodeSelected]);
-
-  const isLinkSelected = useCallback((link) => {
-    if (!selectedItem || selectedItem.type !== 'relationship') return false;
-    return selectedItem.data.relationship.id === link.id;
-  }, [selectedItem]);
-
-  const linkCanvasObject = useCallback((link, ctx, globalScale) => {
-    const start = link.source;
-    const end = link.target;
-    
-    if (typeof start !== 'object' || typeof end !== 'object') return;
-    // Skip rendering if coordinates are not yet defined
-    if (!Number.isFinite(start.x) || !Number.isFinite(start.y) || 
-        !Number.isFinite(end.x) || !Number.isFinite(end.y)) return;
-    
-    const isHovered = hoveredLink === link;
-    const isSelected = isLinkSelected(link);
-    const lineWidth = (isHovered || isSelected ? 3 : 1.5) / globalScale;
-    const linkColor = isSelected ? '#60a5fa' : isHovered ? '#c4b5fd' : 'rgba(167, 139, 250, 0.5)';
-    
-    // Draw line with curve for better visibility
-    ctx.beginPath();
-    ctx.moveTo(start.x, start.y);
-    ctx.lineTo(end.x, end.y);
-    ctx.strokeStyle = linkColor;
-    ctx.lineWidth = lineWidth;
-    ctx.stroke();
-    
-    // Draw arrow
-    const angle = Math.atan2(end.y - start.y, end.x - start.x);
-    const arrowLength = (isHovered || isSelected ? 10 : 8) / globalScale;
-    const nodeRadius = 12;
-    
-    const arrowX = end.x - Math.cos(angle) * (nodeRadius + 2);
-    const arrowY = end.y - Math.sin(angle) * (nodeRadius + 2);
-    
-    ctx.beginPath();
-    ctx.moveTo(arrowX, arrowY);
-    ctx.lineTo(
-      arrowX - arrowLength * Math.cos(angle - Math.PI / 6),
-      arrowY - arrowLength * Math.sin(angle - Math.PI / 6)
-    );
-    ctx.lineTo(
-      arrowX - arrowLength * Math.cos(angle + Math.PI / 6),
-      arrowY - arrowLength * Math.sin(angle + Math.PI / 6)
-    );
-    ctx.closePath();
-    ctx.fillStyle = isSelected ? '#60a5fa' : isHovered ? '#c4b5fd' : 'rgba(167, 139, 250, 0.8)';
-    ctx.fill();
-    
-    // Draw relationship type label with background
-    const midX = (start.x + end.x) / 2;
-    const midY = (start.y + end.y) / 2;
-    const fontSize = Math.max((isHovered || isSelected ? 11 : 9) / globalScale, 3);
-    ctx.font = `500 ${fontSize}px Inter, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    
-    const labelText = link.relType;
-    const textWidth = ctx.measureText(labelText).width;
-    const padding = 4 / globalScale;
-    
-    // Label background
-    ctx.fillStyle = 'rgba(13, 17, 23, 0.9)';
-    ctx.beginPath();
-    ctx.roundRect(
-      midX - textWidth / 2 - padding,
-      midY - fontSize / 2 - padding - 2 / globalScale,
-      textWidth + padding * 2,
-      fontSize + padding * 2,
-      3 / globalScale
-    );
-    ctx.fill();
-    
-    ctx.fillStyle = isSelected ? '#60a5fa' : isHovered ? '#c4b5fd' : 'rgba(167, 139, 250, 0.95)';
-    ctx.fillText(labelText, midX, midY - 2 / globalScale);
-  }, [hoveredLink, isLinkSelected]);
+  const options = useMemo(() => ({
+    nodes: {
+      shape: 'dot',
+      size: 20,
+      shadow: {
+        enabled: true,
+        color: 'rgba(0, 0, 0, 0.3)',
+        size: 10,
+        x: 2,
+        y: 2,
+      },
+    },
+    edges: {
+      smooth: {
+        type: 'curvedCW',
+        roundness: 0.2,
+      },
+      shadow: {
+        enabled: true,
+        color: 'rgba(0, 0, 0, 0.2)',
+        size: 5,
+        x: 1,
+        y: 1,
+      },
+    },
+    physics: {
+      enabled: true,
+      solver: 'forceAtlas2Based',
+      forceAtlas2Based: {
+        gravitationalConstant: -50,
+        centralGravity: 0.01,
+        springLength: 150,
+        springConstant: 0.08,
+        damping: 0.4,
+        avoidOverlap: 0.5,
+      },
+      stabilization: {
+        enabled: true,
+        iterations: 200,
+        updateInterval: 25,
+      },
+    },
+    interaction: {
+      hover: true,
+      tooltipDelay: 200,
+      hideEdgesOnDrag: false,
+      hideEdgesOnZoom: false,
+      navigationButtons: false,
+      keyboard: {
+        enabled: true,
+        speed: { x: 10, y: 10, zoom: 0.02 },
+        bindToWindow: false,
+      },
+      zoomView: true,
+      dragView: true,
+    },
+    layout: {
+      improvedLayout: true,
+      randomSeed: 42,
+    },
+  }), []);
 
   useEffect(() => {
-    if (graphRef.current && graphData.nodes.length > 0) {
-      setTimeout(() => {
-        graphRef.current.zoomToFit(400, 50);
-      }, 500);
+    if (!containerRef.current || graphData.nodes.length === 0) return;
+
+    // Create DataSets
+    nodesDataSetRef.current = new DataSet(graphData.nodes);
+    edgesDataSetRef.current = new DataSet(graphData.edges);
+
+    const data = {
+      nodes: nodesDataSetRef.current,
+      edges: edgesDataSetRef.current,
+    };
+
+    // Create network
+    networkRef.current = new Network(containerRef.current, data, options);
+
+    // Event handlers
+    networkRef.current.on('click', (params) => {
+      if (params.nodes.length > 0) {
+        const nodeId = params.nodes[0];
+        const nodeData = nodesDataSetRef.current.get(nodeId);
+        if (nodeData && onNodeClick) {
+          onNodeClick(nodeData.originalData);
+        }
+      } else if (params.edges.length > 0) {
+        const edgeId = params.edges[0];
+        const edgeData = edgesDataSetRef.current.get(edgeId);
+        if (edgeData && onRelationshipClick) {
+          onRelationshipClick(edgeData.originalData);
+        }
+      }
+    });
+
+    // Fit after stabilization
+    networkRef.current.once('stabilizationIterationsDone', () => {
+      networkRef.current.fit({ animation: true });
+    });
+
+    return () => {
+      if (networkRef.current) {
+        networkRef.current.destroy();
+        networkRef.current = null;
+      }
+    };
+  }, [graphData, options, onNodeClick, onRelationshipClick]);
+
+  // Handle highlighted nodes
+  useEffect(() => {
+    if (!nodesDataSetRef.current || !networkRef.current) return;
+
+    const updates = [];
+    nodesDataSetRef.current.forEach((node) => {
+      const isHighlighted = highlightedNodes.has(node.id);
+      updates.push({
+        id: node.id,
+        borderWidth: isHighlighted ? 3 : 2,
+        color: {
+          ...node.color,
+          border: isHighlighted ? '#fbbf24' : 'rgba(255, 255, 255, 0.3)',
+        },
+      });
+    });
+    nodesDataSetRef.current.update(updates);
+  }, [highlightedNodes]);
+
+  // Handle selected item
+  useEffect(() => {
+    if (!networkRef.current) return;
+
+    if (selectedItem) {
+      if (selectedItem.type === 'node') {
+        networkRef.current.selectNodes([selectedItem.data.node.id]);
+      } else if (selectedItem.type === 'relationship') {
+        networkRef.current.selectEdges([selectedItem.data.relationship.id]);
+      }
+    } else {
+      networkRef.current.unselectAll();
     }
-  }, [graphData]);
+  }, [selectedItem]);
 
   return (
-    <div className="graph-visualization" ref={containerRef}>
-      <div className="graph-legend">
-        {Object.entries(labelColorMap).map(([label, color]) => (
-          <div key={label} className="legend-item">
-            <span className="legend-color" style={{ backgroundColor: color }}></span>
-            <span className="legend-label">{label}</span>
-          </div>
-        ))}
+    <div className="graph-visualization">
+      <div className="graph-controls">
+        <div className="graph-legend">
+          {Object.entries(labelColorMap).map(([label, color]) => (
+            <div key={label} className="legend-item">
+              <span className="legend-color" style={{ backgroundColor: color }}></span>
+              <span className="legend-label">{label}</span>
+            </div>
+          ))}
+        </div>
       </div>
       {graphData.nodes.length > 0 ? (
-        <ForceGraph2D
-          ref={graphRef}
-          width={dimensions.width}
-          height={dimensions.height}
-          graphData={graphData}
-          nodeCanvasObject={nodeCanvasObject}
-          linkCanvasObject={linkCanvasObject}
-          onNodeClick={handleNodeClick}
-          onLinkClick={handleLinkClick}
-          onNodeHover={setHoveredNode}
-          onLinkHover={setHoveredLink}
-          nodePointerAreaPaint={(node, color, ctx) => {
-            ctx.beginPath();
-            ctx.arc(node.x, node.y, 16, 0, 2 * Math.PI);
-            ctx.fillStyle = color;
-            ctx.fill();
-          }}
-          linkPointerAreaPaint={(link, color, ctx) => {
-            const start = link.source;
-            const end = link.target;
-            if (typeof start !== 'object' || typeof end !== 'object') return;
-            ctx.beginPath();
-            ctx.moveTo(start.x, start.y);
-            ctx.lineTo(end.x, end.y);
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 12;
-            ctx.stroke();
-          }}
-          backgroundColor="#0a0e14"
-          cooldownTicks={100}
-          d3AlphaDecay={0.02}
-          d3VelocityDecay={0.3}
-          enableNodeDrag={true}
-          enableZoomInteraction={true}
-          enablePanInteraction={true}
+        <div 
+          ref={containerRef} 
+          className="vis-network-container"
         />
       ) : (
         <div className="graph-empty">
@@ -321,19 +285,5 @@ const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRe
     </div>
   );
 });
-
-function lightenColor(color, percent) {
-  const num = parseInt(color.replace('#', ''), 16);
-  const amt = Math.round(2.55 * percent);
-  const R = (num >> 16) + amt;
-  const G = (num >> 8 & 0x00FF) + amt;
-  const B = (num & 0x0000FF) + amt;
-  return '#' + (
-    0x1000000 +
-    (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
-    (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
-    (B < 255 ? (B < 1 ? 0 : B) : 255)
-  ).toString(16).slice(1);
-}
 
 export default GraphVisualization;
