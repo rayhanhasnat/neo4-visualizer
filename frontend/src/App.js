@@ -228,6 +228,28 @@ function App() {
       const details = await api.getNodeDetails(connectionId, node.internal_id);
       setSelectedItem({ type: 'node', data: details });
       setRightPanelOpen(true);
+      
+      // Filter graph to show only clicked node and its related nodes
+      const clickedNode = details.node;
+      const relatedNodes = [
+        ...details.incoming_relationships.map(r => r.node),
+        ...details.outgoing_relationships.map(r => r.node),
+      ];
+      const relatedRelationships = [
+        ...details.incoming_relationships.map(r => r.relationship),
+        ...details.outgoing_relationships.map(r => r.relationship),
+      ];
+      
+      // Create unique nodes set (clicked node + related nodes)
+      const nodesMap = new Map();
+      nodesMap.set(clickedNode.id, clickedNode);
+      relatedNodes.forEach(n => nodesMap.set(n.id, n));
+      
+      setGraphData({
+        nodes: Array.from(nodesMap.values()),
+        relationships: relatedRelationships,
+      });
+      setHighlightedNodes(new Set([clickedNode.id]));
     } catch (err) {
       showToast(err.response?.data?.detail || err.message, 'error');
     }
