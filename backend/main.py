@@ -393,9 +393,28 @@ async def filter_graph(request: FilterRequest):
     
     try:
         with driver.session() as session:
+            params = {"limit": request.limit}
+            
+            # If only relationship types are selected (no node labels), find nodes connected by those relationships
+            if request.relationship_types and not request.node_labels and not request.property_filters:
+                type_conditions = " OR ".join([f"type(r) = '{t}'" for t in request.relationship_types])
+                rel_query = f"MATCH (a)-[r]->(b) WHERE {type_conditions} RETURN DISTINCT a, r, b LIMIT $limit"
+                
+                result = session.run(rel_query, **params)
+                nodes_map = {}
+                relationships = []
+                
+                for record in result:
+                    node_a = node_to_dict(record["a"])
+                    node_b = node_to_dict(record["b"])
+                    nodes_map[node_a["internal_id"]] = node_a
+                    nodes_map[node_b["internal_id"]] = node_b
+                    relationships.append(relationship_to_dict(record["r"]))
+                
+                return {"nodes": list(nodes_map.values()), "relationships": relationships}
+            
             # Build node query with filters
             node_conditions = []
-            params = {"limit": request.limit}
             
             if request.node_labels:
                 label_conditions = " OR ".join([f"n:{label}" for label in request.node_labels])
