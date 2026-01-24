@@ -1,7 +1,7 @@
 import React, { useRef, useMemo, useEffect, useState, forwardRef, useImperativeHandle } from 'react';
 import { Network } from 'vis-network';
 import { DataSet } from 'vis-data';
-import { Database } from 'lucide-react';
+import { Database, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import './GraphVisualization.css';
 
 const LABEL_COLORS = [
@@ -9,11 +9,13 @@ const LABEL_COLORS = [
   '#fb923c', '#e879f9', '#22d3d8', '#84cc16', '#f472b6'
 ];
 
-const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRelationshipClick, highlightedNodes = new Set(), selectedItem }, ref) => {
+const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRelationshipClick, onLabelClick, highlightedNodes = new Set(), selectedItem, searchTerm = '', onSearchChange }, ref) => {
   const containerRef = useRef();
   const networkRef = useRef(null);
   const nodesDataSetRef = useRef(null);
   const edgesDataSetRef = useRef(null);
+  const [legendCollapsed, setLegendCollapsed] = useState(false);
+  const [searchCollapsed, setSearchCollapsed] = useState(false);
 
   useImperativeHandle(ref, () => ({
     zoomIn: () => {
@@ -233,10 +235,30 @@ const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRe
       const isHighlighted = highlightedNodes.has(node.id);
       updates.push({
         id: node.id,
-        borderWidth: isHighlighted ? 3 : 2,
+        size: isHighlighted ? 35 : 20,
+        borderWidth: isHighlighted ? 4 : 2,
+        font: {
+          ...node.font,
+          size: isHighlighted ? 16 : 12,
+          bold: isHighlighted,
+        },
         color: {
           ...node.color,
           border: isHighlighted ? '#fbbf24' : 'rgba(255, 255, 255, 0.3)',
+          background: isHighlighted ? '#fbbf24' : node.originalData ? (node.color?.background || '#60a5fa') : '#60a5fa',
+        },
+        shadow: isHighlighted ? {
+          enabled: true,
+          color: 'rgba(251, 191, 36, 0.5)',
+          size: 20,
+          x: 0,
+          y: 0,
+        } : {
+          enabled: true,
+          color: 'rgba(0, 0, 0, 0.3)',
+          size: 10,
+          x: 2,
+          y: 2,
         },
       });
     });
@@ -261,13 +283,63 @@ const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRe
   return (
     <div className="graph-visualization">
       <div className="graph-controls">
-        <div className="graph-legend">
-          {Object.entries(labelColorMap).map(([label, color]) => (
-            <div key={label} className="legend-item">
-              <span className="legend-color" style={{ backgroundColor: color }}></span>
-              <span className="legend-label">{label}</span>
+        <div className={`graph-legend ${legendCollapsed ? 'collapsed' : ''}`}>
+          <button 
+            className="legend-toggle"
+            onClick={() => setLegendCollapsed(!legendCollapsed)}
+            title={legendCollapsed ? 'Expand legend' : 'Collapse legend'}
+          >
+            <span>Legend</span>
+            {legendCollapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          {!legendCollapsed && (
+            <div className="legend-items">
+              {Object.entries(labelColorMap).map(([label, color]) => (
+                <div 
+                  key={label} 
+                  className="legend-item clickable"
+                  onClick={() => onLabelClick && onLabelClick(label)}
+                  title={`Click to highlight ${label} nodes`}
+                >
+                  <span className="legend-color" style={{ backgroundColor: color }}></span>
+                  <span className="legend-label">{label}</span>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+        </div>
+        <div className={`graph-search-box ${searchCollapsed ? 'collapsed' : ''}`}>
+          <button 
+            className="search-toggle"
+            onClick={() => setSearchCollapsed(!searchCollapsed)}
+            title={searchCollapsed ? 'Expand search' : 'Collapse search'}
+          >
+            <Search size={14} />
+            <span>Search</span>
+            {searchCollapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          {!searchCollapsed && (
+            <div className="search-content">
+              <input
+                type="text"
+                placeholder="Search nodes..."
+                value={searchTerm}
+                onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
+                className="graph-search-input"
+              />
+              {searchTerm && (
+                <button 
+                  className="graph-search-clear" 
+                  onClick={() => onSearchChange && onSearchChange('')}
+                >
+                  <X size={14} />
+                </button>
+              )}
+              {searchTerm && highlightedNodes.size > 0 && (
+                <span className="graph-search-count">{highlightedNodes.size} found</span>
+              )}
+            </div>
+          )}
         </div>
       </div>
       {graphData.nodes.length > 0 ? (

@@ -44,6 +44,7 @@ function App() {
   const [viewMode, setViewMode] = useState('graph'); // 'graph' or 'data'
   const [queryResult, setQueryResult] = useState(null);
   const [graphHistory, setGraphHistory] = useState([]); // Stack of previous graph states for "go back" feature
+  const [graphSearchTerm, setGraphSearchTerm] = useState(''); // Search term for highlighting nodes in graph view
   const graphRef = useRef();
 
   const showToast = (message, type = 'info') => {
@@ -327,6 +328,35 @@ function App() {
   const handleZoomFit = () => graphRef.current?.zoomToFit();
   const handleCenterGraph = () => graphRef.current?.centerAt(0, 0, 1000);
 
+  // Handle graph search - highlight nodes matching the search term
+  const handleGraphSearch = useCallback((searchTerm) => {
+    setGraphSearchTerm(searchTerm);
+    if (!searchTerm.trim()) {
+      setHighlightedNodes(new Set());
+      return;
+    }
+    const term = searchTerm.toLowerCase();
+    const matchingNodeIds = graphData.nodes
+      .filter(node => {
+        // Search in labels
+        if (node.labels.some(label => label.toLowerCase().includes(term))) return true;
+        // Search in title (name, first_name, last_name, title, or id property)
+        const title = node.properties.name || node.properties.first_name || node.properties.last_name || node.properties.title || node.properties.id || '';
+        return String(title).toLowerCase().includes(term);
+      })
+      .map(node => node.id);
+    setHighlightedNodes(new Set(matchingNodeIds));
+  }, [graphData.nodes]);
+
+  // Handle legend label click - highlight all nodes with that label
+  const handleLabelClick = useCallback((label) => {
+    const matchingNodeIds = graphData.nodes
+      .filter(node => node.labels.includes(label))
+      .map(node => node.id);
+    setHighlightedNodes(new Set(matchingNodeIds));
+    setGraphSearchTerm(''); // Clear search box when clicking legend
+  }, [graphData.nodes]);
+
   // Show login page only if not connected AND not reconnecting
   if (!connectionId && !isReconnecting) {
     return (
@@ -459,8 +489,11 @@ function App() {
                 relationships={graphData.relationships}
                 onNodeClick={handleNodeClick}
                 onRelationshipClick={handleRelationshipClick}
+                onLabelClick={handleLabelClick}
                 highlightedNodes={highlightedNodes}
                 selectedItem={selectedItem}
+                searchTerm={graphSearchTerm}
+                onSearchChange={handleGraphSearch}
               />
             </>
           ) : viewMode === 'schema' ? (
