@@ -233,6 +233,10 @@ const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRe
     const updates = [];
     nodesDataSetRef.current.forEach((node) => {
       const isHighlighted = highlightedNodes.has(node.id);
+      // Get original color from the node's label
+      const originalLabel = node.originalData?.labels?.[0];
+      const originalColor = labelColorMap[originalLabel] || '#60a5fa';
+      
       updates.push({
         id: node.id,
         size: isHighlighted ? 35 : 20,
@@ -245,7 +249,7 @@ const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRe
         color: {
           ...node.color,
           border: isHighlighted ? '#fbbf24' : 'rgba(255, 255, 255, 0.3)',
-          background: isHighlighted ? '#fbbf24' : node.originalData ? (node.color?.background || '#60a5fa') : '#60a5fa',
+          background: isHighlighted ? '#fbbf24' : originalColor,
         },
         shadow: isHighlighted ? {
           enabled: true,
@@ -263,7 +267,7 @@ const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRe
       });
     });
     nodesDataSetRef.current.update(updates);
-  }, [highlightedNodes]);
+  }, [highlightedNodes, labelColorMap]);
 
   // Handle selected item
   useEffect(() => {
