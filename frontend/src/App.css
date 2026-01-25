@@ -186,7 +186,7 @@
 
 .go-back-btn {
   position: absolute;
-  top: 60px;
+  top: 1rem;
   left: 20px;
   z-index: 100;
   display: flex;

@@ -504,13 +504,21 @@ function App() {
               />
             </div>
           ) : (
-            <DataViewer
-              nodes={graphData.nodes}
-              relationships={graphData.relationships}
-              queryResult={queryResult}
-              onNodeClick={handleNodeClick}
-              onRelationshipClick={handleRelationshipClick}
-            />
+            <>
+              {graphHistory.length > 0 && (
+                <button className="go-back-btn" onClick={handleGoBack}>
+                  <ArrowLeft size={16} />
+                  Go Back
+                </button>
+              )}
+              <DataViewer
+                nodes={graphData.nodes}
+                relationships={graphData.relationships}
+                queryResult={queryResult}
+                onNodeClick={handleNodeClick}
+                onRelationshipClick={handleRelationshipClick}
+              />
+            </>
           )}
         </main>
 
