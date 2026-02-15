@@ -340,8 +340,8 @@ function App() {
       .filter(node => {
         // Search in labels
         if (node.labels.some(label => label.toLowerCase().includes(term))) return true;
-        // Search in title (name, first_name, last_name, title, or id property)
-        const title = node.properties.name || node.properties.first_name || node.properties.last_name || node.properties.title || node.properties.id || '';
+        // Search in title (name, first_name, last_name, title, display or id property)
+        const title = node.properties.name || node.properties.first_name || node.properties.last_name || node.properties.title || node.properties.display || node.properties.id || '';
         return String(title).toLowerCase().includes(term);
       })
       .map(node => node.id);

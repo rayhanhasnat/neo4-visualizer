@@ -56,7 +56,7 @@ const GraphVisualization = forwardRef(({ nodes, relationships, onNodeClick, onRe
     
     const visNodes = nodes.map(node => ({
       id: node.id,
-      label: node.properties.name || node.properties.first_name || node.properties.last_name || node.properties.title || node.properties.id || node.labels[0] || 'Node',
+      label: node.properties.name || node.properties.first_name || node.properties.last_name || node.properties.title || node.properties.display|| node.properties.id || node.labels[0] || 'Node',
       title: `${node.labels.join(', ')}\n${Object.entries(node.properties).map(([k, v]) => `${k}: ${v}`).join('\n')}`,
       color: {
         background: labelColorMap[node.labels[0]] || '#60a5fa',
