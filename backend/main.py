@@ -358,21 +358,32 @@ async def search(request: SearchRequest):
             relationships = []
             
             if request.search_type in ["nodes", "all"]:
-                # Search nodes by properties
+                # Search nodes by properties (handle both scalar and array values)
                 node_query = """
                 MATCH (n)
-                WHERE any(key in keys(n) WHERE toLower(toString(n[key])) CONTAINS $search_term)
+                WHERE any(key in keys(n) WHERE 
+                    CASE 
+                        WHEN n[key] IS :: LIST<ANY> THEN any(item IN n[key] WHERE toLower(toString(item)) CONTAINS $search_term)
+                        ELSE toLower(toString(n[key])) CONTAINS $search_term
+                    END
+                )
+                OR any(label IN labels(n) WHERE toLower(label) CONTAINS $search_term)
                 RETURN n LIMIT 50
                 """
                 node_result = session.run(node_query, search_term=search_term)
                 nodes = [node_to_dict(record["n"]) for record in node_result]
             
             if request.search_type in ["relationships", "all"]:
-                # Search relationships by properties
+                # Search relationships by properties (handle both scalar and array values)
                 rel_query = """
                 MATCH ()-[r]->()
-                WHERE any(key in keys(r) WHERE toLower(toString(r[key])) CONTAINS $search_term)
-                   OR toLower(type(r)) CONTAINS $search_term
+                WHERE any(key in keys(r) WHERE 
+                    CASE 
+                        WHEN r[key] IS :: LIST<ANY> THEN any(item IN r[key] WHERE toLower(toString(item)) CONTAINS $search_term)
+                        ELSE toLower(toString(r[key])) CONTAINS $search_term
+                    END
+                )
+                OR toLower(type(r)) CONTAINS $search_term
                 RETURN r LIMIT 50
                 """
                 rel_result = session.run(rel_query, search_term=search_term)
