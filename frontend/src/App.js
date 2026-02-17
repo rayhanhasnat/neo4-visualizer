@@ -190,21 +190,8 @@ function App() {
     }
   };
 
-  const handleResetFilters = async () => {
-    setLoading(true);
-    try {
-      const result = await api.getAllGraph(connectionId);
-      setGraphData({
-        nodes: result.nodes,
-        relationships: result.relationships,
-      });
-      setHighlightedNodes(new Set());
-      showToast('Filters reset', 'info');
-    } catch (err) {
-      showToast(err.response?.data?.detail || err.message, 'error');
-    } finally {
-      setLoading(false);
-    }
+  const handleResetFilters = () => {
+    setHighlightedNodes(new Set());
   };
 
   const handleResetAll = async () => {
