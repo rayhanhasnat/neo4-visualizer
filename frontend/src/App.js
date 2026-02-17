@@ -182,6 +182,7 @@ function App() {
         nodes: result.nodes,
         relationships: result.relationships,
       });
+      setQueryResult(null); // Clear query result when filtering
       showToast(`Filter applied: ${result.nodes.length} nodes`, 'success');
     } catch (err) {
       showToast(err.response?.data?.detail || err.message, 'error');
@@ -224,6 +225,7 @@ function App() {
       setGraphData(previousState);
       setSelectedItem(null);
       setHighlightedNodes(new Set());
+      setQueryResult(null); // Clear query result when going back
     }
   };
 
@@ -258,6 +260,7 @@ function App() {
       setGraphHistory(prev => [...prev, graphData]);
       setGraphData(newGraphData);
       setHighlightedNodes(new Set([clickedNode.id]));
+      setQueryResult(null); // Clear query result when filtering by node click
     } catch (err) {
       showToast(err.response?.data?.detail || err.message, 'error');
     }
